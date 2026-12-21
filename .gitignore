@@ -1,0 +1,16 @@
+node_modules/
+public/vendor/
+data/
+output/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+coverage/
+.layerforge-cache/
+tmp/
+*.tmp
+.idea/
+.vscode/
