@@ -40,7 +40,7 @@ Click **Load Built-in Demo Pack**. LayerForge generates a tiny owl collection wi
 
 ## What you can do
 
-- Create, rename, hide, delete, and drag-and-drop reorder layers
+- Create, rename, hide, collapse, delete, and drag-and-drop reorder layers
 - Upload visual traits (`.png`, `.jpg`, `.webp`, `.gif`, `.mov`, `.mp4`) and audio traits (`.mp3`, `.wav`)
 - Set rarity weights with live percentages, optional empty-layer chance, exclusion rules, dependency rules, and 1-of-1 specials
 - Roll a random preview or pick traits by hand, with DNA hash, rarity score, and live metadata
