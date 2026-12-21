@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LayerForge Studio</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/studio.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <i data-lucide="layers"></i>
+          </div>
+          <div>
+            <strong>LayerForge</strong>
+            <span>Local generative studio</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="btn ghost" id="btn-demo"><i data-lucide="sparkles"></i> Load Built-in Demo Pack</button>
+          <button class="btn ghost" id="btn-save"><i data-lucide="save"></i> Save Project</button>
+          <button class="btn ghost" id="btn-load"><i data-lucide="folder-open"></i> Load Project</button>
+          <button class="btn primary" id="btn-generate"><i data-lucide="play"></i> Generate Collection</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel layers-panel">
+          <div class="panel-head">
+            <h2>Layers</h2>
+            <div class="head-actions">
+              <button class="icon-btn" id="btn-add-visual" title="Add visual layer"><i data-lucide="image-plus"></i></button>
+              <button class="icon-btn" id="btn-add-audio" title="Add audio layer"><i data-lucide="audio-lines"></i></button>
+            </div>
+          </div>
+          <p class="hint">Drag to reorder. Bottom of the list is painted first.</p>
+          <div id="layer-list" class="layer-list"></div>
+          <div class="side-block">
+            <div class="panel-head tight">
+              <h3>Trait Rules</h3>
+              <button class="text-btn" id="btn-add-rule">Add rule</button>
+            </div>
+            <div id="rule-list" class="rule-list"></div>
+          </div>
+          <div class="side-block">
+            <div class="panel-head tight">
+              <h3>1-of-1 Specials</h3>
+              <button class="text-btn" id="btn-add-one">Add piece</button>
+            </div>
+            <div id="one-list" class="one-list"></div>
+            <input type="file" id="one-file" accept=".png,.jpg,.jpeg,.webp,.gif,.mov,.mp4,.webm" hidden />
+          </div>
+        </aside>
+
+        <section class="stage-panel">
+          <div class="stage-toolbar">
+            <button class="btn primary" id="btn-roll"><i data-lucide="dices"></i> Roll Random Preview</button>
+            <button class="btn ghost" id="btn-play"><i data-lucide="play"></i> Play</button>
+            <button class="btn ghost" id="btn-mute"><i data-lucide="volume-2"></i> Mute</button>
+            <div class="stat-pills">
+              <div class="pill"><span>DNA</span><strong id="dna-hash">—</strong></div>
+              <div class="pill"><span>Rarity</span><strong id="rarity-score">—</strong></div>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="canvas-wrap">
+              <img id="preview-image" alt="Live collection preview" />
+              <div id="preview-empty" class="preview-empty">
+                <i data-lucide="aperture"></i>
+                <p>Load the demo pack or drop traits into a layer, then roll a preview.</p>
+              </div>
+            </div>
+            <audio id="preview-audio" hidden></audio>
+          </div>
+          <div class="picker-block">
+            <h3>Manual Trait Picker</h3>
+            <div id="trait-picker" class="trait-picker"></div>
+          </div>
+          <div class="meta-block">
+            <div class="panel-head tight">
+              <h3>Live Metadata Preview</h3>
+              <span class="muted" id="meta-standard-label">XRPL XLS-24d</span>
+            </div>
+            <pre id="metadata-preview">{}</pre>
+          </div>
+        </section>
+
+        <aside class="panel settings-panel">
+          <div class="tabs">
+            <button class="tab active" data-tab="collection">Collection</button>
+            <button class="tab" data-tab="export">Export</button>
+            <button class="tab" data-tab="metadata">Metadata</button>
+          </div>
+
+          <div class="tab-page active" id="tab-collection">
+            <label>Collection name<input id="set-collection" type="text" /></label>
+            <label>Item name pattern<input id="set-pattern" type="text" placeholder="Cyber Owl #{id}" /></label>
+            <label>Description<textarea id="set-description" rows="3"></textarea></label>
+            <div class="grid-2">
+              <label>Supply<input id="set-supply" type="number" min="1" max="100000" /></label>
+              <label>Start index
+                <select id="set-start">
+                  <option value="1">1</option>
+                  <option value="0">0</option>
+                </select>
+              </label>
+            </div>
+            <label>Deterministic seed<input id="set-seed" type="text" /></label>
+            <label class="check"><input id="set-unique" type="checkbox" /> Duplicate-free DNA guarantee</label>
+            <div class="callout" id="combo-warning"></div>
+            <label>Symbol (Metaplex)<input id="set-symbol" type="text" /></label>
+            <label>Collection family<input id="set-family" type="text" /></label>
+          </div>
+
+          <div class="tab-page" id="tab-export">
+            <label>Output format
+              <select id="set-format">
+                <option value="png">PNG — lossless still</option>
+                <option value="jpg">JPG — configurable quality</option>
+                <option value="gif">GIF — animated, palette optimized</option>
+                <option value="mp4">MP4 — H.264 + optional audio</option>
+                <option value="mov">MOV — QuickTime H.264 or ProRes</option>
+              </select>
+            </label>
+            <div class="grid-2">
+              <label>JPG quality<input id="set-jpg" type="number" min="40" max="100" /></label>
+              <label>MOV codec
+                <select id="set-mov">
+                  <option value="h264">H.264</option>
+                  <option value="prores">ProRes 4444 + alpha</option>
+                </select>
+              </label>
+            </div>
+            <label>GIF dithering
+              <select id="set-dither">
+                <option value="bayer">Bayer (compact, crisp)</option>
+                <option value="floyd">Floyd–Steinberg</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+            <label>Canvas resolution
+              <select id="set-res">
+                <option value="512x512">512 × 512</option>
+                <option value="1024x1024">1024 × 1024</option>
+                <option value="1080x1080">1080 × 1080</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <div class="grid-2">
+              <label>Width<input id="set-width" type="number" min="64" max="4096" /></label>
+              <label>Height<input id="set-height" type="number" min="64" max="4096" /></label>
+            </div>
+            <div class="grid-2">
+              <label>FPS
+              <select id="set-fps">
+                <option value="8">8</option>
+                <option value="10">10</option>
+                <option value="12">12</option>
+                <option value="24">24</option>
+                <option value="30">30</option>
+              </select>
+              </label>
+              <label>Duration
+                <select id="set-duration-mode">
+                  <option value="auto">Auto-match longest layer</option>
+                  <option value="seconds">Fixed seconds</option>
+                </select>
+              </label>
+            </div>
+            <label>Seconds<input id="set-duration" type="number" min="0.2" step="0.1" /></label>
+            <label class="check"><input id="set-thumbs" type="checkbox" /> Export static thumbnails for animated items</label>
+            <label class="check"><input id="set-paired-audio" type="checkbox" /> Export paired audio files for silent formats</label>
+            <div class="callout warn hidden" id="audio-guidance"></div>
+            <label>Worker concurrency<input id="set-concurrency" type="number" min="1" max="8" /></label>
+            <p class="hint">Keep concurrency modest on a 16 GB laptop so the studio stays responsive.</p>
+            <label>Output folder</label>
+            <div class="path-row">
+              <input id="set-output" type="text" spellcheck="false" />
+              <button class="btn ghost" id="btn-browse">Browse</button>
+            </div>
+            <div class="preset-row">
+              <button class="chip" data-preset="desktop">Desktop</button>
+              <button class="chip" data-preset="documents">Documents</button>
+              <button class="chip" data-preset="downloads">Downloads</button>
+            </div>
+            <button class="btn ghost full" id="btn-open-output"><i data-lucide="folder-output"></i> Open Output Folder</button>
+          </div>
+
+          <div class="tab-page" id="tab-metadata">
+            <label>Metadata standard
+              <select id="set-standard">
+                <option value="xls24d">XRPL XLS-24d (default)</option>
+                <option value="opensea">OpenSea / ERC-721</option>
+                <option value="metaplex">Solana / Metaplex</option>
+              </select>
+            </label>
+            <label>Base IPFS CID / URI<input id="set-baseuri" type="text" /></label>
+            <p class="hint">Files land in <code>media/</code>, <code>thumbnails/</code>, <code>audio/</code>, and <code>metadata/</code>.</p>
+            <div class="side-block">
+              <h3>Update Metadata Base URI</h3>
+              <p class="hint">After you pin the media folder, rewrite every JSON file without re-rendering.</p>
+              <label>Current base URI<input id="ipfs-old" type="text" /></label>
+              <label>New base URI<input id="ipfs-new" type="text" placeholder="ipfs://bafy..." /></label>
+              <button class="btn primary full" id="btn-ipfs">Update Metadata Base URI</button>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="dock" id="dock">
+        <div class="dock-progress">
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="dock-stats">
+            <span id="progress-label">Idle</span>
+            <span id="progress-speed">0.00 items/sec</span>
+            <span id="progress-eta">ETA —</span>
+          </div>
+        </div>
+        <div class="dock-preview">
+          <img id="job-preview" alt="" />
+        </div>
+        <div class="dock-actions">
+          <button class="btn ghost" id="btn-pause" disabled>Pause</button>
+          <button class="btn ghost" id="btn-cancel" disabled>Cancel</button>
+        </div>
+      </footer>
+    </div>
+
+    <div class="modal hidden" id="folder-modal">
+      <div class="modal-card">
+        <div class="panel-head">
+          <h3>Choose output folder</h3>
+          <button class="icon-btn" id="folder-close"><i data-lucide="x"></i></button>
+        </div>
+        <div class="path-row">
+          <input id="folder-path" type="text" />
+          <button class="btn ghost" id="folder-up">Up</button>
+        </div>
+        <div class="preset-row" id="folder-presets"></div>
+        <div class="folder-list" id="folder-list"></div>
+        <div class="modal-actions">
+          <button class="btn ghost" id="folder-new">New folder</button>
+          <button class="btn primary" id="folder-choose">Use this folder</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="rule-modal">
+      <div class="modal-card">
+        <div class="panel-head">
+          <h3>Add trait rule</h3>
+          <button class="icon-btn" id="rule-close"><i data-lucide="x"></i></button>
+        </div>
+        <label>Rule type
+          <select id="rule-type">
+            <option value="exclude">Never pair Trait A with Trait B</option>
+            <option value="require">Only pair Trait A with Trait B</option>
+          </select>
+        </label>
+        <label>Trait A<select id="rule-a"></select></label>
+        <label>Trait B<select id="rule-b"></select></label>
+        <div class="modal-actions">
+          <button class="btn primary" id="rule-save">Save rule</button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="project-file" accept=".json,application/json" hidden />
+    <input type="file" id="trait-file" multiple hidden />
+    <script src="/vendor/lucide.min.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>
