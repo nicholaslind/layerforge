@@ -101,9 +101,52 @@ code { color: var(--mint); }
   padding: 10px;
 }
 .layer-card.drag-over { border-color: var(--mint); }
-.layer-top { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 8px; }
-.layer-top input[type="text"] { min-width: 0; width: 100%; }
+.layer-card.dragging { opacity: 0.72; }
+.layer-card.collapsed { padding-bottom: 10px; }
+.layer-card.collapsed .layer-body { display: none; }
+.layer-top {
+  display: grid;
+  grid-template-columns: 24px 28px minmax(0, 1fr) 28px;
+  grid-template-areas:
+    "drag collapse name del"
+    "drag vis count del";
+  align-items: center;
+  gap: 4px 6px;
+}
+.layer-top .layer-drag { grid-area: drag; }
+.layer-top .layer-collapse { grid-area: collapse; }
+.layer-top input[type="text"] { grid-area: name; min-width: 0; width: 100%; padding: 6px 8px; }
+.layer-top .vis { grid-area: vis; }
+.layer-top .trait-count { grid-area: count; }
+.layer-top .del { grid-area: del; }
+.layer-top .icon-btn { width: 28px; height: 28px; }
+.layer-drag {
+  width: 24px;
+  height: 100%;
+  min-height: 56px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  cursor: grab;
+  border-radius: 8px;
+  user-select: none;
+}
+.layer-drag:hover { color: var(--text); background: #1a2230; }
+.layer-drag:active { cursor: grabbing; }
+.layer-drag svg { width: 16px; height: 16px; pointer-events: none; }
+.trait-count {
+  color: var(--muted);
+  font-size: 11px;
+  min-width: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .layer-kind { display: none; }
+.layer-card input[type="range"] {
+  cursor: pointer;
+  accent-color: var(--mint);
+}
 .dropzone {
   margin-top: 8px;
   border: 1px dashed #3a4660;
@@ -271,8 +314,10 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color:
   }
   .settings-panel { grid-column: 1 / -1; max-height: none; }
   .canvas-wrap { width: min(100%, 26vh, 240px); }
-  .layer-top { grid-template-columns: 32px minmax(0, 1fr) 32px; }
-  .layer-top input[type="text"] { font-size: 13px; padding: 7px 8px; }
+  .layer-top { grid-template-columns: 22px 26px minmax(0, 1fr) 26px; gap: 4px; }
+  .layer-top input[type="text"] { font-size: 13px; padding: 6px 8px; }
+  .layer-top .icon-btn { width: 26px; height: 26px; }
+  .layer-drag { width: 22px; min-height: 52px; }
   .icon-btn { width: 32px; height: 32px; }
   .stage { padding-bottom: 8px; }
 }

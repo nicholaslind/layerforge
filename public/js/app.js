@@ -7,6 +7,7 @@ const state = {
   folderPath: "",
   machine: null,
   pendingLayerId: null,
+  collapsedLayerIds: new Set(),
 };
 
 const $ = (id) => document.getElementById(id);
@@ -41,6 +42,113 @@ function percent(layer, weight) {
   const total = layerWeightTotal(layer);
   if (!total) return "0.0%";
   return `${((Math.max(0, Number(weight) || 0) / total) * 100).toFixed(1)}%`;
+}
+
+function layerById(id) {
+  return (state.project.layers || []).find((layer) => layer.id === id);
+}
+
+function traitCountLabel(layer) {
+  const count = (layer.traits || []).length;
+  return count === 1 ? "1 trait" : `${count} traits`;
+}
+
+function pruneCollapsedLayers() {
+  const ids = new Set((state.project.layers || []).map((layer) => layer.id));
+  for (const id of [...state.collapsedLayerIds]) {
+    if (!ids.has(id)) state.collapsedLayerIds.delete(id);
+  }
+}
+
+function allLayersCollapsed() {
+  const layers = state.project?.layers || [];
+  return layers.length > 0 && layers.every((layer) => state.collapsedLayerIds.has(layer.id));
+}
+
+function updateCollapseAllButton() {
+  const btn = $("btn-collapse-layers");
+  if (!btn) return;
+  const layers = state.project?.layers || [];
+  const collapsed = allLayersCollapsed();
+  btn.disabled = layers.length === 0;
+  btn.title = collapsed ? "Expand all layers" : "Collapse all layers";
+  btn.setAttribute("aria-label", btn.title);
+  btn.innerHTML = `<i data-lucide="${collapsed ? "unfold-vertical" : "fold-vertical"}"></i>`;
+}
+
+function applyLayerCollapsed(card, collapsed) {
+  card.classList.toggle("collapsed", collapsed);
+  const btn = card.querySelector(".layer-collapse");
+  if (!btn) return;
+  btn.title = collapsed ? "Expand layer" : "Collapse layer";
+  btn.setAttribute("aria-label", btn.title);
+  btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  btn.innerHTML = `<i data-lucide="${collapsed ? "chevron-right" : "chevron-down"}"></i>`;
+}
+
+function refreshLayerPercents(card, layer) {
+  const nonePct = card.querySelector(".none-pct");
+  if (nonePct) nonePct.textContent = percent(layer, layer.allowNone ? layer.noneWeight : 0);
+  for (const trait of layer.traits || []) {
+    const pct = card.querySelector(`.trait-card[data-trait-id="${CSS.escape(trait.id)}"] .pct`);
+    if (pct) pct.textContent = percent(layer, trait.weight);
+  }
+}
+
+function bindLayerReorder(card, index) {
+  const handle = card.querySelector(".layer-drag");
+  card.draggable = false;
+
+  const enableDrag = () => {
+    card.draggable = true;
+  };
+  const disableDrag = () => {
+    card.draggable = false;
+    card.classList.remove("dragging");
+  };
+
+  handle.addEventListener("pointerdown", (e) => {
+    enableDrag();
+    handle.setPointerCapture?.(e.pointerId);
+    window.addEventListener("pointerup", disableDrag, { once: true });
+  });
+  handle.addEventListener("pointerup", disableDrag);
+  handle.addEventListener("pointercancel", disableDrag);
+  card.addEventListener("dragend", disableDrag);
+  card.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".layer-drag")) disableDrag();
+  });
+
+  card.addEventListener("dragstart", (e) => {
+    if (!e.target.closest(".layer-drag") && e.target !== card) {
+      e.preventDefault();
+      disableDrag();
+      return;
+    }
+    if (!card.draggable) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer.setData("text/plain", String(index));
+    e.dataTransfer.effectAllowed = "move";
+    card.classList.add("dragging");
+  });
+  card.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    card.classList.add("drag-over");
+  });
+  card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+  card.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    card.classList.remove("drag-over");
+    const from = Number(e.dataTransfer.getData("text/plain"));
+    const to = index;
+    if (Number.isNaN(from) || from === to) return;
+    const [moved] = state.project.layers.splice(from, 1);
+    state.project.layers.splice(to, 0, moved);
+    await persist();
+    renderAll();
+  });
 }
 
 async function persist() {
@@ -164,101 +272,151 @@ async function refreshComboWarning() {
 function renderLayers() {
   const root = $("layer-list");
   root.innerHTML = "";
+  pruneCollapsedLayers();
   (state.project.layers || []).forEach((layer, index) => {
+    const collapsed = state.collapsedLayerIds.has(layer.id);
     const card = document.createElement("article");
-    card.className = "layer-card";
-    card.draggable = true;
+    card.className = `layer-card${collapsed ? " collapsed" : ""}`;
+    card.draggable = false;
     card.dataset.index = String(index);
+    card.dataset.layerId = layer.id;
     card.innerHTML = `
       <div class="layer-top">
+        <div class="layer-drag" title="Drag to reorder" aria-label="Drag to reorder"><i data-lucide="grip-vertical"></i></div>
+        <button type="button" class="icon-btn layer-collapse" title="${collapsed ? "Expand layer" : "Collapse layer"}" aria-label="${collapsed ? "Expand layer" : "Collapse layer"}" aria-expanded="${collapsed ? "false" : "true"}"><i data-lucide="${collapsed ? "chevron-right" : "chevron-down"}"></i></button>
         <button class="icon-btn vis" title="Toggle visibility"><i data-lucide="${layer.visible === false ? "eye-off" : "eye"}"></i></button>
         <input type="text" value="${escapeAttr(layer.name)}" />
+        <span class="trait-count" title="${escapeAttr(traitCountLabel(layer))}">${escapeHtml(traitCountLabel(layer))}</span>
         <button class="icon-btn del" title="Delete layer"><i data-lucide="trash-2"></i></button>
       </div>
-      <label class="check"><input type="checkbox" class="none-toggle" ${layer.allowNone ? "checked" : ""}/> Allow None / Empty</label>
-      <label>None weight <input type="range" min="0" max="100" class="none-weight" value="${layer.noneWeight || 0}" ${layer.allowNone ? "" : "disabled"} /></label>
-      <div class="row muted">None chance <span class="pct">${percent(layer, layer.allowNone ? layer.noneWeight : 0)}</span></div>
-      ${layer.kind === "audio" ? `
-        <label>Layer volume <input type="range" min="0" max="1.5" step="0.05" class="layer-vol" value="${layer.volume ?? 1}" /></label>
-        <div class="grid-2">
-          <label>Fade in <input type="number" min="0" step="0.05" class="fade-in" value="${layer.fadeIn || 0}" /></label>
-          <label>Fade out <input type="number" min="0" step="0.05" class="fade-out" value="${layer.fadeOut || 0}" /></label>
-        </div>` : ""}
-      <div class="dropzone">Drop ${layer.kind === "audio" ? "MP3 / WAV" : "PNG, JPG, WEBP, GIF, MOV, MP4"} here or click to browse</div>
-      <div class="traits"></div>
+      <div class="layer-body">
+        <label class="check"><input type="checkbox" class="none-toggle" ${layer.allowNone ? "checked" : ""}/> Allow None / Empty</label>
+        <label>None weight <input type="range" min="0" max="100" class="none-weight" draggable="false" value="${layer.noneWeight || 0}" ${layer.allowNone ? "" : "disabled"} /></label>
+        <div class="row muted">None chance <span class="pct none-pct">${percent(layer, layer.allowNone ? layer.noneWeight : 0)}</span></div>
+        ${layer.kind === "audio" ? `
+          <label>Layer volume <input type="range" min="0" max="1.5" step="0.05" class="layer-vol" draggable="false" value="${layer.volume ?? 1}" /></label>
+          <div class="grid-2">
+            <label>Fade in <input type="number" min="0" step="0.05" class="fade-in" value="${layer.fadeIn || 0}" /></label>
+            <label>Fade out <input type="number" min="0" step="0.05" class="fade-out" value="${layer.fadeOut || 0}" /></label>
+          </div>` : ""}
+        <div class="dropzone">Drop ${layer.kind === "audio" ? "MP3 / WAV" : "PNG, JPG, WEBP, GIF, MOV, MP4"} here or click to browse</div>
+        <div class="traits"></div>
+      </div>
     `;
     const traitsRoot = card.querySelector(".traits");
     (layer.traits || []).forEach((trait) => {
       const t = document.createElement("div");
       t.className = "trait-card";
+      t.dataset.traitId = trait.id;
       t.innerHTML = `
         <img src="${trait.thumb || ""}" alt="${escapeAttr(trait.name)}" />
         <div class="trait-meta">
           <input type="text" class="trait-name" value="${escapeAttr(trait.name)}" />
           <div class="row">
-            <input type="range" min="0" max="100" class="trait-weight" value="${trait.weight ?? 10}" />
+            <input type="range" min="0" max="100" class="trait-weight" draggable="false" value="${trait.weight ?? 10}" />
             <span class="pct">${percent(layer, trait.weight)}</span>
             <button class="icon-btn trait-del" title="Remove trait"><i data-lucide="x"></i></button>
           </div>
         </div>
       `;
       t.querySelector(".trait-name").addEventListener("change", async (e) => {
-        trait.name = e.target.value;
+        const currentLayer = layerById(layer.id);
+        const currentTrait = currentLayer?.traits?.find((item) => item.id === trait.id);
+        if (!currentTrait) return;
+        currentTrait.name = e.target.value;
         await persist();
         renderPicker();
       });
       t.querySelector(".trait-weight").addEventListener("input", async (e) => {
-        trait.weight = Number(e.target.value);
-        t.querySelector(".pct").textContent = percent(layer, trait.weight);
+        const currentLayer = layerById(layer.id);
+        const currentTrait = currentLayer?.traits?.find((item) => item.id === trait.id);
+        if (!currentLayer || !currentTrait) return;
+        currentTrait.weight = Number(e.target.value);
+        refreshLayerPercents(card, currentLayer);
         await persist();
       });
       t.querySelector(".trait-del").addEventListener("click", async () => {
-        layer.traits = layer.traits.filter((x) => x.id !== trait.id);
+        const currentLayer = layerById(layer.id);
+        if (!currentLayer) return;
+        currentLayer.traits = currentLayer.traits.filter((x) => x.id !== trait.id);
         await persist();
         renderAll();
       });
       traitsRoot.appendChild(t);
     });
 
+    card.querySelector(".layer-collapse").addEventListener("click", () => {
+      const next = !state.collapsedLayerIds.has(layer.id);
+      if (next) state.collapsedLayerIds.add(layer.id);
+      else state.collapsedLayerIds.delete(layer.id);
+      applyLayerCollapsed(card, next);
+      updateCollapseAllButton();
+      icons();
+    });
     card.querySelector(".layer-top input").addEventListener("change", async (e) => {
-      layer.name = e.target.value;
+      const currentLayer = layerById(layer.id);
+      if (!currentLayer) return;
+      currentLayer.name = e.target.value;
       await persist();
       renderPicker();
     });
     card.querySelector(".vis").addEventListener("click", async () => {
-      layer.visible = layer.visible === false;
+      const currentLayer = layerById(layer.id);
+      if (!currentLayer) return;
+      currentLayer.visible = currentLayer.visible === false;
       await persist();
       renderAll();
     });
     card.querySelector(".del").addEventListener("click", async () => {
       state.project.layers = state.project.layers.filter((l) => l.id !== layer.id);
+      state.collapsedLayerIds.delete(layer.id);
       await persist();
       renderAll();
     });
     card.querySelector(".none-toggle").addEventListener("change", async (e) => {
-      layer.allowNone = e.target.checked;
+      const currentLayer = layerById(layer.id);
+      if (!currentLayer) return;
+      currentLayer.allowNone = e.target.checked;
       await persist();
       renderAll();
     });
     card.querySelector(".none-weight").addEventListener("input", async (e) => {
-      layer.noneWeight = Number(e.target.value);
+      const currentLayer = layerById(layer.id);
+      if (!currentLayer) return;
+      currentLayer.noneWeight = Number(e.target.value);
+      refreshLayerPercents(card, currentLayer);
       await persist();
-      renderLayers();
     });
     const vol = card.querySelector(".layer-vol");
     if (vol) {
       vol.addEventListener("input", async (e) => {
-        layer.volume = Number(e.target.value);
-        (layer.traits || []).forEach((tr) => {
-          tr.volume = layer.volume;
+        const currentLayer = layerById(layer.id);
+        if (!currentLayer) return;
+        currentLayer.volume = Number(e.target.value);
+        (currentLayer.traits || []).forEach((tr) => {
+          tr.volume = currentLayer.volume;
         });
         await persist();
       });
     }
     const fadeIn = card.querySelector(".fade-in");
     const fadeOut = card.querySelector(".fade-out");
-    if (fadeIn) fadeIn.addEventListener("change", async (e) => { layer.fadeIn = Number(e.target.value); await persist(); });
-    if (fadeOut) fadeOut.addEventListener("change", async (e) => { layer.fadeOut = Number(e.target.value); await persist(); });
+    if (fadeIn) {
+      fadeIn.addEventListener("change", async (e) => {
+        const currentLayer = layerById(layer.id);
+        if (!currentLayer) return;
+        currentLayer.fadeIn = Number(e.target.value);
+        await persist();
+      });
+    }
+    if (fadeOut) {
+      fadeOut.addEventListener("change", async (e) => {
+        const currentLayer = layerById(layer.id);
+        if (!currentLayer) return;
+        currentLayer.fadeOut = Number(e.target.value);
+        await persist();
+      });
+    }
 
     const dz = card.querySelector(".dropzone");
     dz.addEventListener("click", () => {
@@ -274,32 +432,16 @@ function renderLayers() {
     dz.addEventListener("dragleave", () => dz.classList.remove("active"));
     dz.addEventListener("drop", async (e) => {
       e.preventDefault();
+      e.stopPropagation();
       dz.classList.remove("active");
-      await uploadFiles(layer, e.dataTransfer.files);
+      const currentLayer = layerById(layer.id);
+      if (currentLayer) await uploadFiles(currentLayer, e.dataTransfer.files);
     });
 
-    card.addEventListener("dragstart", (e) => {
-      e.dataTransfer.setData("text/plain", String(index));
-    });
-    card.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      card.classList.add("drag-over");
-    });
-    card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
-    card.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      card.classList.remove("drag-over");
-      const from = Number(e.dataTransfer.getData("text/plain"));
-      const to = index;
-      if (Number.isNaN(from) || from === to) return;
-      const [moved] = state.project.layers.splice(from, 1);
-      state.project.layers.splice(to, 0, moved);
-      await persist();
-      renderAll();
-    });
-
+    bindLayerReorder(card, index);
     root.appendChild(card);
   });
+  updateCollapseAllButton();
   icons();
 }
 
@@ -407,11 +549,12 @@ function renderAll() {
 async function uploadFiles(layer, fileList) {
   const files = [...fileList];
   if (!files.length) return;
+  const currentLayer = layerById(layer.id) || layer;
   const body = new FormData();
-  body.append("kind", layer.kind === "audio" ? "audio" : "visual");
+  body.append("kind", currentLayer.kind === "audio" ? "audio" : "visual");
   files.forEach((file) => body.append("files", file));
   const result = await api("/api/upload", { method: "POST", body });
-  layer.traits = [...(layer.traits || []), ...result.assets];
+  currentLayer.traits = [...(currentLayer.traits || []), ...result.assets];
   await persist();
   renderAll();
 }
@@ -620,8 +763,16 @@ async function init() {
     toast("Loading demo pack…");
     state.project = await api("/api/demo", { method: "POST" });
     state.selection = {};
+    state.collapsedLayerIds.clear();
     renderAll();
     await rollPreview();
+  });
+  $("btn-collapse-layers").addEventListener("click", () => {
+    const layers = state.project.layers || [];
+    if (!layers.length) return;
+    if (allLayersCollapsed()) state.collapsedLayerIds.clear();
+    else layers.forEach((layer) => state.collapsedLayerIds.add(layer.id));
+    renderLayers();
   });
   $("btn-add-visual").addEventListener("click", async () => {
     addLayer("visual");
@@ -741,6 +892,7 @@ async function init() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(json),
     });
+    state.collapsedLayerIds.clear();
     renderAll();
     e.target.value = "";
   });
