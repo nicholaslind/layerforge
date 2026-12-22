@@ -8,11 +8,17 @@ function enabledTraits(layer) {
 }
 
 function rollLayer(layer, rng) {
-  const options = enabledTraits(layer).map((t) => ({ id: t.id, weight: Number(t.weight) || 0 }));
+  const options = enabledTraits(layer)
+    .map((t) => ({ id: t.id, weight: Math.max(0, Number(t.weight) || 0) }))
+    .filter((option) => option.weight > 0);
   if (layer.allowNone) {
-    options.push({ id: "none", weight: Number(layer.noneWeight) || 0 });
+    const noneWeight = Math.max(0, Number(layer.noneWeight) || 0);
+    if (noneWeight > 0) options.push({ id: "none", weight: noneWeight });
   }
-  if (!options.length) return "none";
+  if (!options.length) {
+    if (layer.allowNone) return "none";
+    throw new Error(`Layer "${layer.name || "Untitled layer"}" has no traits with a percentage above 0%.`);
+  }
   return pickWeighted(options, rng)?.id || options[0].id;
 }
 

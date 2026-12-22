@@ -116,7 +116,7 @@ async function storeAsset(srcPath, originalName) {
     path: dest,
     thumb: `/api/thumbs/${id}.png`,
     url: `/api/assets/${id}${ext}`,
-    weight: 10,
+    weight: 0,
     enabled: true,
     volume: 1,
     fadeIn: 0.05,
@@ -192,6 +192,8 @@ export async function ensureDemoPack() {
   eyesGlow.weight = 20;
   scarf.weight = 45;
   spark.weight = 25;
+  gif.weight = 60;
+  wav.weight = 80;
 
   const layers = [
     { id: "layer_bg", name: "Background", kind: "visual", visible: true, allowNone: false, noneWeight: 0, traits: [bgNight, bgDawn, bgMint] },

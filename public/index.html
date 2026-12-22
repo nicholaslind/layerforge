@@ -37,7 +37,8 @@
               <button class="icon-btn" id="btn-add-audio" title="Add audio layer"><i data-lucide="audio-lines"></i></button>
             </div>
           </div>
-          <p class="hint">Drag the handle to reorder. Bottom of the list is painted first.</p>
+          <p class="hint">Drag the handle to reorder. Bottom of the list is painted first. Type each trait percentage; values stay locked and each layer should total 100%.</p>
+          <div id="rarity-warning" class="callout warn hidden"></div>
           <div id="layer-list" class="layer-list"></div>
           <div class="side-block">
             <div class="panel-head tight">
@@ -98,7 +99,7 @@
 
           <div class="tab-page active" id="tab-collection">
             <label>Collection name<input id="set-collection" type="text" /></label>
-            <label>Item name pattern<input id="set-pattern" type="text" placeholder="Cyber Owl #{id}" /></label>
+            <label>Item name pattern<input id="set-pattern" type="text" placeholder="#{id}" /></label>
             <label>Description<textarea id="set-description" rows="3"></textarea></label>
             <div class="grid-2">
               <label>Supply<input id="set-supply" type="number" min="1" max="100000" /></label>
