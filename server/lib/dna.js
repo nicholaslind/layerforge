@@ -30,8 +30,8 @@ export function combinationStats(layers, rules = []) {
 
   let product = 1;
   for (const layer of active) {
-    const traitCount = (layer.traits || []).filter((t) => t.enabled !== false).length;
-    const none = layer.allowNone ? 1 : 0;
+    const traitCount = (layer.traits || []).filter((t) => t.enabled !== false && (t.weight == null || Number(t.weight) > 0)).length;
+    const none = layer.allowNone && (layer.noneWeight == null || Number(layer.noneWeight) > 0) ? 1 : 0;
     const options = traitCount + none;
     if (options <= 0) return { maxUnique: 0, estimated: true, layers: active.length };
     product *= options;

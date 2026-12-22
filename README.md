@@ -42,7 +42,7 @@ Click **Load Built-in Demo Pack**. LayerForge generates a tiny owl collection wi
 
 - Create, rename, hide, collapse, delete, and drag-and-drop reorder layers
 - Upload visual traits (`.png`, `.jpg`, `.webp`, `.gif`, `.mov`, `.mp4`) and audio traits (`.mp3`, `.wav`)
-- Set rarity weights with live percentages, optional empty-layer chance, exclusion rules, dependency rules, and 1-of-1 specials
+- Type locked rarity percentages for each trait, with a live layer total, optional empty-layer chance, exclusion rules, dependency rules, and 1-of-1 specials
 - Roll a random preview or pick traits by hand, with DNA hash, rarity score, and live metadata
 - Export PNG, JPG, GIF (FFmpeg two-pass `palettegen` / `paletteuse`), MP4, or MOV
 - Mux audio into MP4/MOV, or write paired audio files beside silent formats

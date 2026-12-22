@@ -13,7 +13,7 @@ import { ensureDemoPack } from "./lib/demo.js";
 import { listDirectory, ensureDirectory, openFolder, machineInfo, defaultOutputDir } from "./lib/folders.js";
 import { previewRoll } from "./lib/generator.js";
 import { renderPreview } from "./lib/renderer.js";
-import { liveRarityScore } from "./lib/rarity.js";
+import { liveRarityScore, layerPercentValidationMessage } from "./lib/rarity.js";
 import { attributesFromSelection, buildMetadata, formatItemName, joinUri, visualExtension, isAnimatedFormat, isSilentFormat } from "./lib/metadata.js";
 import { combinationStats, shortDna, dnaString, hashDna } from "./lib/dna.js";
 import { updateMetadataBaseUri } from "./lib/ipfs.js";
@@ -136,7 +136,7 @@ app.post("/api/upload", upload.array("files", 200), async (req, res) => {
         path: file.path,
         url: `/api/assets/${file.filename}`,
         thumb: `/api/thumbs/${id}.png`,
-        weight: 10,
+        weight: 0,
         enabled: true,
         volume: 1,
         fadeIn: 0,
@@ -311,6 +311,11 @@ app.post("/api/generate/start", async (req, res) => {
     return;
   }
   currentProject = { ...currentProject, ...(req.body.project || {}) };
+  const rarityError = layerPercentValidationMessage(currentProject.layers);
+  if (rarityError) {
+    res.status(400).json({ error: rarityError });
+    return;
+  }
   res.json({ started: true });
   runGeneration(currentProject, job, sseClients).catch((err) => {
     job.status = "error";

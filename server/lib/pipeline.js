@@ -12,7 +12,7 @@ import {
   visualExtension,
   isAnimatedFormat,
 } from "./metadata.js";
-import { buildRarityReport, rarityReportCsv } from "./rarity.js";
+import { buildRarityReport, rarityReportCsv, layerPercentValidationMessage } from "./rarity.js";
 import { combinationStats } from "./dna.js";
 
 export function createJobState() {
@@ -85,6 +85,8 @@ export async function runGeneration(project, job, listeners) {
   const settings = project.settings || {};
   const outputDir = settings.outputDir;
   if (!outputDir) throw new Error("Choose an output folder before generating.");
+  const rarityError = layerPercentValidationMessage(project.layers);
+  if (rarityError) throw new Error(rarityError);
   fs.mkdirSync(outputDir, { recursive: true });
   fs.mkdirSync(path.join(outputDir, "media"), { recursive: true });
   fs.mkdirSync(path.join(outputDir, "metadata"), { recursive: true });

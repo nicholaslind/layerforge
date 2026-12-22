@@ -1,33 +1,82 @@
+export const PERCENT_EPSILON = 0.001;
+
+export function clampPercent(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, n));
+}
+
+export function roundPercent(value) {
+  return Math.round((Number(value) || 0) * 10000) / 10000;
+}
+
+export function formatPercent(value) {
+  const rounded = roundPercent(value);
+  return `${rounded}%`;
+}
+
 export function layerWeightTotal(layer) {
   const traitWeight = (layer.traits || [])
     .filter((t) => t.enabled !== false)
-    .reduce((sum, t) => sum + Math.max(0, Number(t.weight) || 0), 0);
-  const noneWeight = layer.allowNone ? Math.max(0, Number(layer.noneWeight) || 0) : 0;
-  return traitWeight + noneWeight;
+    .reduce((sum, t) => sum + clampPercent(t.weight), 0);
+  const noneWeight = layer.allowNone ? clampPercent(layer.noneWeight) : 0;
+  return roundPercent(traitWeight + noneWeight);
 }
 
-export function traitPercent(layer, trait) {
-  const total = layerWeightTotal(layer);
-  if (total <= 0) return 0;
-  return (Math.max(0, Number(trait.weight) || 0) / total) * 100;
+export function percentTotalStatus(total) {
+  const rounded = roundPercent(total);
+  if (Math.abs(rounded - 100) <= PERCENT_EPSILON) return "exact";
+  if (rounded - 100 > PERCENT_EPSILON) return "over";
+  return "under";
+}
+
+export function traitPercent(_layer, trait) {
+  return clampPercent(trait?.weight);
 }
 
 export function nonePercent(layer) {
   if (!layer.allowNone) return 0;
-  const total = layerWeightTotal(layer);
-  if (total <= 0) return 0;
-  return (Math.max(0, Number(layer.noneWeight) || 0) / total) * 100;
+  return clampPercent(layer.noneWeight);
+}
+
+export function layerNeedsPercentTotal(layer) {
+  if (!layer || layer.visible === false) return false;
+  const hasTraits = (layer.traits || []).some((t) => t.enabled !== false);
+  return hasTraits || Boolean(layer.allowNone);
+}
+
+export function layersMissingHundredPercent(layers) {
+  const problems = [];
+  for (const layer of layers || []) {
+    if (!layerNeedsPercentTotal(layer)) continue;
+    const total = layerWeightTotal(layer);
+    if (percentTotalStatus(total) !== "exact") {
+      problems.push({
+        id: layer.id,
+        name: layer.name || "Untitled layer",
+        total,
+      });
+    }
+  }
+  return problems;
+}
+
+export function layerPercentValidationMessage(layers) {
+  const problems = layersMissingHundredPercent(layers);
+  if (!problems.length) return null;
+  const details = problems.map((item) => `${item.name} (${formatPercent(item.total)})`).join(", ");
+  return `Each visible layer must total 100% before generating. These layers are not at 100%: ${details}.`;
 }
 
 export function estimatedTraitFrequency(layer, traitId) {
   const total = layerWeightTotal(layer);
   if (total <= 0) return 0;
   if (traitId === "none" || !traitId) {
-    return layer.allowNone ? Math.max(0, Number(layer.noneWeight) || 0) / total : 0;
+    return layer.allowNone ? clampPercent(layer.noneWeight) / total : 0;
   }
   const trait = (layer.traits || []).find((t) => t.id === traitId);
-  if (!trait) return 0;
-  return Math.max(0, Number(trait.weight) || 0) / total;
+  if (!trait || trait.enabled === false) return 0;
+  return clampPercent(trait.weight) / total;
 }
 
 export function liveRarityScore(selection, layers) {

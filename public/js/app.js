@@ -31,17 +31,71 @@ function toast(message) {
   $("progress-label").textContent = message;
 }
 
+const PERCENT_EPSILON = 0.001;
+
+function clampPercent(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, n));
+}
+
+function roundPercent(value) {
+  return Math.round((Number(value) || 0) * 10000) / 10000;
+}
+
+function formatPercent(value) {
+  return `${roundPercent(value)}%`;
+}
+
+function parsePercentInput(raw) {
+  if (raw === "" || raw == null) return 0;
+  return clampPercent(raw);
+}
+
+function percentInputValue(weight) {
+  return String(clampPercent(weight));
+}
+
 function layerWeightTotal(layer) {
   const traitWeight = (layer.traits || [])
     .filter((t) => t.enabled !== false)
-    .reduce((sum, t) => sum + Math.max(0, Number(t.weight) || 0), 0);
-  return traitWeight + (layer.allowNone ? Math.max(0, Number(layer.noneWeight) || 0) : 0);
+    .reduce((sum, t) => sum + clampPercent(t.weight), 0);
+  return roundPercent(traitWeight + (layer.allowNone ? clampPercent(layer.noneWeight) : 0));
 }
 
-function percent(layer, weight) {
-  const total = layerWeightTotal(layer);
-  if (!total) return "0.0%";
-  return `${((Math.max(0, Number(weight) || 0) / total) * 100).toFixed(1)}%`;
+function percentTotalStatus(total) {
+  const rounded = roundPercent(total);
+  if (Math.abs(rounded - 100) <= PERCENT_EPSILON) return "exact";
+  if (rounded - 100 > PERCENT_EPSILON) return "over";
+  return "under";
+}
+
+function layerNeedsPercentTotal(layer) {
+  if (!layer || layer.visible === false) return false;
+  const hasTraits = (layer.traits || []).some((t) => t.enabled !== false);
+  return hasTraits || Boolean(layer.allowNone);
+}
+
+function layerPercentValidationMessage(layers) {
+  const problems = [];
+  for (const layer of layers || []) {
+    if (!layerNeedsPercentTotal(layer)) continue;
+    const total = layerWeightTotal(layer);
+    if (percentTotalStatus(total) !== "exact") {
+      problems.push(`${layer.name || "Untitled layer"} (${formatPercent(total)})`);
+    }
+  }
+  if (!problems.length) return null;
+  return `Each visible layer must total 100% before generating. These layers are not at 100%: ${problems.join(", ")}.`;
+}
+
+function applyTotalBadge(badge, total) {
+  if (!badge) return;
+  const status = percentTotalStatus(total);
+  badge.textContent = formatPercent(total);
+  badge.classList.remove("under", "exact", "over");
+  badge.classList.add(status);
+  badge.title = status === "exact" ? "Layer totals 100%" : `Layer totals ${formatPercent(total)}`;
 }
 
 function layerById(id) {
@@ -87,12 +141,7 @@ function applyLayerCollapsed(card, collapsed) {
 }
 
 function refreshLayerPercents(card, layer) {
-  const nonePct = card.querySelector(".none-pct");
-  if (nonePct) nonePct.textContent = percent(layer, layer.allowNone ? layer.noneWeight : 0);
-  for (const trait of layer.traits || []) {
-    const pct = card.querySelector(`.trait-card[data-trait-id="${CSS.escape(trait.id)}"] .pct`);
-    if (pct) pct.textContent = percent(layer, trait.weight);
-  }
+  applyTotalBadge(card.querySelector(".layer-total"), layerWeightTotal(layer));
 }
 
 function bindLayerReorder(card, index) {
@@ -191,7 +240,7 @@ function readSettingsFromForm() {
 function writeSettingsToForm() {
   const s = state.project.settings;
   $("set-collection").value = s.collectionName || "";
-  $("set-pattern").value = s.itemNamePattern || "";
+  $("set-pattern").value = s.itemNamePattern || "#{id}";
   $("set-description").value = s.description || "";
   $("set-supply").value = s.supply ?? 10;
   $("set-start").value = String(s.startIndex ?? 1);
@@ -199,12 +248,12 @@ function writeSettingsToForm() {
   $("set-unique").checked = s.guaranteeUnique !== false;
   $("set-symbol").value = s.symbol || "";
   $("set-family").value = s.collectionFamily || "";
-  $("set-format").value = s.format || "png";
+  $("set-format").value = s.format || "gif";
   $("set-jpg").value = s.jpgQuality ?? 90;
   $("set-mov").value = s.movCodec || "h264";
   $("set-dither").value = s.gifDither || "bayer";
-  $("set-width").value = s.width ?? 1024;
-  $("set-height").value = s.height ?? 1024;
+  $("set-width").value = s.width ?? 1000;
+  $("set-height").value = s.height ?? 1000;
   const fpsValue = String(s.fps ?? 12);
   if (![...$("set-fps").options].some((opt) => opt.value === fpsValue)) {
     const extra = document.createElement("option");
@@ -215,7 +264,7 @@ function writeSettingsToForm() {
   $("set-fps").value = fpsValue;
   $("set-duration-mode").value = s.durationMode || "auto";
   $("set-duration").value = s.duration ?? 2;
-  $("set-thumbs").checked = s.exportThumbnails !== false;
+  $("set-thumbs").checked = s.exportThumbnails === true;
   $("set-paired-audio").checked = s.exportPairedAudio !== false;
   $("set-concurrency").value = s.concurrency ?? 2;
   $("set-output").value = s.outputDir || "";
@@ -275,6 +324,8 @@ function renderLayers() {
   pruneCollapsedLayers();
   (state.project.layers || []).forEach((layer, index) => {
     const collapsed = state.collapsedLayerIds.has(layer.id);
+    const total = layerWeightTotal(layer);
+    const totalStatus = percentTotalStatus(total);
     const card = document.createElement("article");
     card.className = `layer-card${collapsed ? " collapsed" : ""}`;
     card.draggable = false;
@@ -287,12 +338,17 @@ function renderLayers() {
         <button class="icon-btn vis" title="Toggle visibility"><i data-lucide="${layer.visible === false ? "eye-off" : "eye"}"></i></button>
         <input type="text" value="${escapeAttr(layer.name)}" />
         <span class="trait-count" title="${escapeAttr(traitCountLabel(layer))}">${escapeHtml(traitCountLabel(layer))}</span>
+        <span class="layer-total ${totalStatus}" title="${totalStatus === "exact" ? "Layer totals 100%" : `Layer totals ${formatPercent(total)}`}">${escapeHtml(formatPercent(total))}</span>
         <button class="icon-btn del" title="Delete layer"><i data-lucide="trash-2"></i></button>
       </div>
       <div class="layer-body">
         <label class="check"><input type="checkbox" class="none-toggle" ${layer.allowNone ? "checked" : ""}/> Allow None / Empty</label>
-        <label>None weight <input type="range" min="0" max="100" class="none-weight" draggable="false" value="${layer.noneWeight || 0}" ${layer.allowNone ? "" : "disabled"} /></label>
-        <div class="row muted">None chance <span class="pct none-pct">${percent(layer, layer.allowNone ? layer.noneWeight : 0)}</span></div>
+        <label class="none-percent${layer.allowNone ? "" : " hidden"}">None
+          <span class="percent-field">
+            <input type="number" min="0" max="100" step="any" inputmode="decimal" class="none-weight" value="${percentInputValue(layer.noneWeight)}" />
+            <span class="pct-suffix">%</span>
+          </span>
+        </label>
         ${layer.kind === "audio" ? `
           <label>Layer volume <input type="range" min="0" max="1.5" step="0.05" class="layer-vol" draggable="false" value="${layer.volume ?? 1}" /></label>
           <div class="grid-2">
@@ -313,8 +369,10 @@ function renderLayers() {
         <div class="trait-meta">
           <input type="text" class="trait-name" value="${escapeAttr(trait.name)}" />
           <div class="row">
-            <input type="range" min="0" max="100" class="trait-weight" draggable="false" value="${trait.weight ?? 10}" />
-            <span class="pct">${percent(layer, trait.weight)}</span>
+            <span class="percent-field">
+              <input type="number" min="0" max="100" step="any" inputmode="decimal" class="trait-weight" value="${percentInputValue(trait.weight ?? 0)}" aria-label="${escapeAttr(trait.name)} percentage" />
+              <span class="pct-suffix">%</span>
+            </span>
             <button class="icon-btn trait-del" title="Remove trait"><i data-lucide="x"></i></button>
           </div>
         </div>
@@ -327,12 +385,18 @@ function renderLayers() {
         await persist();
         renderPicker();
       });
-      t.querySelector(".trait-weight").addEventListener("input", async (e) => {
+      const traitWeightInput = t.querySelector(".trait-weight");
+      const applyTraitPercent = (raw, { rewrite = false } = {}) => {
         const currentLayer = layerById(layer.id);
         const currentTrait = currentLayer?.traits?.find((item) => item.id === trait.id);
         if (!currentLayer || !currentTrait) return;
-        currentTrait.weight = Number(e.target.value);
+        currentTrait.weight = parsePercentInput(raw);
+        if (rewrite) traitWeightInput.value = percentInputValue(currentTrait.weight);
         refreshLayerPercents(card, currentLayer);
+      };
+      traitWeightInput.addEventListener("input", (e) => applyTraitPercent(e.target.value));
+      traitWeightInput.addEventListener("change", async (e) => {
+        applyTraitPercent(e.target.value, { rewrite: true });
         await persist();
       });
       t.querySelector(".trait-del").addEventListener("click", async () => {
@@ -380,11 +444,17 @@ function renderLayers() {
       await persist();
       renderAll();
     });
-    card.querySelector(".none-weight").addEventListener("input", async (e) => {
+    const noneWeightInput = card.querySelector(".none-weight");
+    const applyNonePercent = (raw, { rewrite = false } = {}) => {
       const currentLayer = layerById(layer.id);
       if (!currentLayer) return;
-      currentLayer.noneWeight = Number(e.target.value);
+      currentLayer.noneWeight = parsePercentInput(raw);
+      if (rewrite) noneWeightInput.value = percentInputValue(currentLayer.noneWeight);
       refreshLayerPercents(card, currentLayer);
+    };
+    noneWeightInput.addEventListener("input", (e) => applyNonePercent(e.target.value));
+    noneWeightInput.addEventListener("change", async (e) => {
+      applyNonePercent(e.target.value, { rewrite: true });
       await persist();
     });
     const vol = card.querySelector(".layer-vol");
@@ -605,7 +675,7 @@ function addLayer(kind) {
     kind,
     visible: true,
     allowNone: kind === "audio",
-    noneWeight: kind === "audio" ? 10 : 0,
+    noneWeight: 0,
     volume: 1,
     fadeIn: 0,
     fadeOut: 0,
@@ -910,12 +980,31 @@ async function init() {
   });
   $("btn-generate").addEventListener("click", async () => {
     readSettingsFromForm();
-    await persist();
-    await api("/api/generate/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ project: state.project }),
-    });
+    const rarityError = layerPercentValidationMessage(state.project.layers);
+    const warning = $("rarity-warning");
+    if (rarityError) {
+      if (warning) {
+        warning.textContent = rarityError;
+        warning.classList.remove("hidden");
+      }
+      toast(rarityError);
+      return;
+    }
+    if (warning) warning.classList.add("hidden");
+    try {
+      await persist();
+      await api("/api/generate/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project: state.project }),
+      });
+    } catch (err) {
+      if (warning) {
+        warning.textContent = err.message;
+        warning.classList.remove("hidden");
+      }
+      toast(err.message);
+    }
   });
   $("btn-pause").addEventListener("click", async () => {
     const status = await api("/api/generate/status");

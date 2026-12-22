@@ -1,9 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateDnaPlan } from "../server/lib/generator.js";
-import { buildRarityReport, liveRarityScore, traitPercent } from "../server/lib/rarity.js";
+import {
+  buildRarityReport,
+  liveRarityScore,
+  traitPercent,
+  layerWeightTotal,
+  layerPercentValidationMessage,
+  percentTotalStatus,
+} from "../server/lib/rarity.js";
+import { defaultProject } from "../server/lib/project.js";
 
-test("trait percentages follow rarity weights", () => {
+test("trait percentages stay locked to the typed values", () => {
   const layer = {
     allowNone: false,
     traits: [
@@ -13,6 +21,76 @@ test("trait percentages follow rarity weights", () => {
   };
   assert.equal(traitPercent(layer, layer.traits[0]), 75);
   assert.equal(traitPercent(layer, layer.traits[1]), 25);
+  layer.traits[1].weight = 10;
+  assert.equal(traitPercent(layer, layer.traits[0]), 75);
+  assert.equal(traitPercent(layer, layer.traits[1]), 10);
+});
+
+test("layer totals treat floating-point percentages cleanly", () => {
+  const layer = {
+    allowNone: true,
+    noneWeight: 33.3,
+    traits: [
+      { id: "a", name: "A", weight: 33.3 },
+      { id: "b", name: "B", weight: 33.4 },
+    ],
+  };
+  assert.equal(layerWeightTotal(layer), 100);
+  assert.equal(percentTotalStatus(layerWeightTotal(layer)), "exact");
+  assert.equal(layerPercentValidationMessage([{ ...layer, name: "Background", visible: true }]), null);
+});
+
+test("generation validation names layers that are not at 100%", () => {
+  const message = layerPercentValidationMessage([
+    {
+      id: "bg",
+      name: "Background",
+      visible: true,
+      traits: [
+        { id: "a", name: "Night", weight: 40 },
+        { id: "b", name: "Dawn", weight: 40 },
+      ],
+    },
+  ]);
+  assert.match(message, /Background \(80%\)/);
+});
+
+test("zero-percent traits are never picked", () => {
+  const project = {
+    layers: [
+      {
+        id: "bg",
+        name: "Background",
+        visible: true,
+        traits: [
+          { id: "keep", name: "Keep", weight: 100 },
+          { id: "skip", name: "Skip", weight: 0 },
+        ],
+      },
+    ],
+    rules: [],
+    oneOfOnes: [],
+    settings: { supply: 25, startIndex: 1, seed: "zero-weight", guaranteeUnique: false },
+  };
+  const plan = generateDnaPlan(project);
+  assert.equal(plan.items.every((item) => item.selection.bg === "keep"), true);
+});
+
+test("fresh projects default to animated GIF XRPL drop settings", () => {
+  const settings = defaultProject().settings;
+  assert.equal(settings.format, "gif");
+  assert.equal(settings.gifDither, "bayer");
+  assert.equal(settings.width, 1000);
+  assert.equal(settings.height, 1000);
+  assert.equal(settings.fps, 12);
+  assert.equal(settings.durationMode, "auto");
+  assert.equal(settings.exportThumbnails, false);
+  assert.equal(settings.itemNamePattern, "#{id}");
+  assert.equal(settings.startIndex, 1);
+  assert.equal(settings.guaranteeUnique, true);
+  assert.equal(settings.metadataStandard, "xls24d");
+  assert.equal(settings.collectionName, "Untitled Collection");
+  assert.equal(settings.supply, 10);
 });
 
 test("weighted generation favors heavier traits across a larger sample", () => {
