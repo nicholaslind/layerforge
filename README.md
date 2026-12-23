@@ -38,7 +38,7 @@ npm start
 
 ## Five-second test drive
 
-Click **Load Built-in Demo Pack**. LayerForge generates a tiny owl collection with static PNG layers, an animated GIF overlay, and a WAV soundtrack. Roll a preview, then generate a small collection into the output folder. The [user guide](GUIDE.md) walks through every screen, button, and metadata option.
+Click **Load Built-in Demo Pack**. LayerForge generates a tiny sample collection with the sample character GIF, overlay layers, an animated sparkle overlay, and a WAV soundtrack. Roll a preview, then generate a small collection into the output folder. The [user guide](GUIDE.md) walks through every screen, button, and metadata option.
 
 ## What you can do
 

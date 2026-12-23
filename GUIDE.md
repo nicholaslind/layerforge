@@ -50,9 +50,9 @@ The empty studio has three columns:
 
 ## 2. Try the built-in demo first
 
-If you want to see the whole flow before using your own art, click **Load Built-in Demo Pack**. LayerForge creates a tiny owl collection with backgrounds, bodies, eyes, accessories, an animated sparkle overlay, and a soundtrack. It also rolls a preview automatically.
+If you want to see the whole flow before using your own art, click **Load Built-in Demo Pack**. LayerForge creates a tiny sample collection with the sample character, overlay traits, an animated sparkle overlay, and a soundtrack. It also rolls a preview automatically.
 
-![Demo pack loaded with a live owl preview](docs/images/02-demo-preview.png)
+![Demo pack loaded with a live sample character preview](docs/images/02-demo-preview.png)
 
 Use the demo to learn the buttons. When you are ready for your own collection, add your own layers instead.
 
@@ -77,18 +77,13 @@ Each uploaded file becomes a **trait**. The file name becomes the trait name. Fo
 A simple folder of source art might look like this:
 
 ```
-My Owls/
-  Background/
-    night.png
-    dawn.png
-    mint.png
-  Body/
-    ink-owl.png
-    gold-owl.png
-  Eyes/
-    classic.png
-    happy.png
-    glow.png
+My Collection/
+  Character/
+    sample-character.gif
+    sample-character.png
+  Overlay/
+    halo.png
+    spark.png
   Soundtrack/
     soft-chime.wav
 ```
@@ -141,9 +136,9 @@ Example for a Background layer:
 - Mint: 25%
 - Total: 100%
 
-If a layer allows **None**, include that chance in the 100%. The demo Accessory layer is 45% Scarf + 25% Spark + 30% None = 100%.
+If a layer allows **None**, include that chance in the 100%. The demo Overlay layer is 45% Halo + 25% Spark + 30% None = 100%.
 
-![Background layer expanded so rarity percentages are visible](docs/images/03-layers-and-rarity.png)
+![Overlay layer expanded so rarity percentages are visible](docs/images/03-layers-and-rarity.png)
 
 You cannot generate a collection until every visible layer totals 100%. The studio will show a warning and name the layers that still need fixing.
 
@@ -159,13 +154,13 @@ Click **Add rule**, choose the rule type, pick Trait A and Trait B, then click *
 
 Use this when two traits clash.
 
-Example: **Never pair Accessory / Spark with Accessory / Scarf**. An owl will not wear both at once.
+Example: **Never pair Overlay / Spark with Overlay / Halo**. A sample character will not wear both at once.
 
 ### Only pair Trait A with Trait B
 
 Use this when one trait only makes sense with another.
 
-Example: **Only pair Eyes / Glow Eyes with Body / Gold Owl**. Glow eyes appear only on gold owls.
+Example: **Only pair Overlay / Halo with Sparkles / Orbit Sparkles**. The halo overlay appears only when the sparkle overlay is also selected.
 
 The demo pack already includes both of those rules. You can remove a rule with **Remove**.
 
@@ -272,7 +267,7 @@ ERC-1155 is the exception for metadata file names: those files use a 64-characte
 
 | Button | What it does |
 | --- | --- |
-| Load Built-in Demo Pack | Loads the sample owl collection and rolls a preview |
+| Load Built-in Demo Pack | Loads the sample character collection and rolls a preview |
 | Save Project | Saves the current project JSON |
 | Load Project | Loads a saved project JSON |
 | Generate Collection | Renders the full collection into the output folder |
