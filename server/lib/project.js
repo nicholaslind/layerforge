@@ -30,6 +30,8 @@ export function defaultProject() {
       gifDither: "bayer",
       movCodec: "h264",
       metadataStandard: "xls24d",
+      creator: "",
+      policyId: "00000000000000000000000000000000000000000000000000000000",
       baseUri: "ipfs://REPLACE_WITH_MEDIA_CID",
       exportThumbnails: false,
       exportPairedAudio: true,
