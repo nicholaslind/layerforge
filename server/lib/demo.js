@@ -7,7 +7,7 @@ import { DEMO_DIR, ASSETS_DIR, THUMBS_DIR, ROOT } from "./paths.js";
 import { writeToneWav } from "./wav.js";
 import { writeThumbnail } from "./media.js";
 
-const DEMO_VERSION = 2;
+const DEMO_VERSION = 3;
 const BUNDLED_DEMO_DIR = path.join(ROOT, "demo");
 
 function uid() {
