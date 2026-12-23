@@ -3,9 +3,12 @@ import path from "node:path";
 import crypto from "node:crypto";
 import sharp from "sharp";
 import { ffmpeg } from "./ffmpeg.js";
-import { DEMO_DIR, ASSETS_DIR, THUMBS_DIR } from "./paths.js";
+import { DEMO_DIR, ASSETS_DIR, THUMBS_DIR, ROOT } from "./paths.js";
 import { writeToneWav } from "./wav.js";
 import { writeThumbnail } from "./media.js";
+
+const DEMO_VERSION = 2;
+const BUNDLED_DEMO_DIR = path.join(ROOT, "demo");
 
 function uid() {
   return crypto.randomBytes(8).toString("hex");
@@ -15,61 +18,16 @@ async function writePng(filePath, svg) {
   await sharp(Buffer.from(svg)).png().toFile(filePath);
 }
 
-function bgSvg(colorA, colorB) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-    <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${colorA}"/>
-        <stop offset="100%" stop-color="${colorB}"/>
-      </linearGradient>
-    </defs>
-    <rect width="512" height="512" fill="url(#g)"/>
-  </svg>`;
-}
-
-function bodySvg(fill, accent) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-    <ellipse cx="256" cy="300" rx="118" ry="132" fill="${fill}"/>
-    <ellipse cx="256" cy="188" rx="92" ry="86" fill="${fill}"/>
-    <polygon points="168,150 196,78 228,150" fill="${accent}"/>
-    <polygon points="284,150 316,78 344,150" fill="${accent}"/>
-    <ellipse cx="256" cy="318" rx="54" ry="62" fill="${accent}" opacity="0.35"/>
-  </svg>`;
-}
-
-function eyesSvg(style) {
-  if (style === "happy") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-      <path d="M196 188 Q214 168 232 188" stroke="#1b1f2a" stroke-width="10" fill="none" stroke-linecap="round"/>
-      <path d="M280 188 Q298 168 316 188" stroke="#1b1f2a" stroke-width="10" fill="none" stroke-linecap="round"/>
+function overlaySvg(kind) {
+  if (kind === "halo") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000">
+      <circle cx="500" cy="430" r="318" fill="none" stroke="#7cf0c8" stroke-width="10" opacity="0.55"/>
     </svg>`;
   }
-  if (style === "glow") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-      <circle cx="214" cy="188" r="16" fill="#7cf0c8"/>
-      <circle cx="298" cy="188" r="16" fill="#7cf0c8"/>
-      <circle cx="218" cy="184" r="5" fill="#0b0d12"/>
-      <circle cx="302" cy="184" r="5" fill="#0b0d12"/>
-    </svg>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-    <circle cx="214" cy="188" r="14" fill="#1b1f2a"/>
-    <circle cx="298" cy="188" r="14" fill="#1b1f2a"/>
-    <circle cx="219" cy="183" r="4" fill="#ffffff"/>
-    <circle cx="303" cy="183" r="4" fill="#ffffff"/>
-  </svg>`;
-}
-
-function accessorySvg(kind) {
-  if (kind === "scarf") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-      <path d="M168 250 Q256 292 344 250 L332 278 Q256 318 180 278 Z" fill="#f0b45a"/>
-      <rect x="300" y="270" width="28" height="78" rx="8" fill="#e09a3e"/>
-    </svg>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-    <circle cx="256" cy="118" r="18" fill="#ff6b7a"/>
-    <rect x="248" y="78" width="16" height="36" rx="6" fill="#ffd36b"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000">
+    <g fill="#ffd36b" opacity="0.95">
+      <polygon points="168,168 178,196 208,196 184,214 194,242 168,224 142,242 152,214 128,196 158,196"/>
+    </g>
   </svg>`;
 }
 
@@ -78,13 +36,13 @@ async function makeSparkleGif(dest) {
   fs.mkdirSync(framesDir, { recursive: true });
   for (let i = 0; i < 8; i += 1) {
     const angle = (i / 8) * Math.PI * 2;
-    const x = 256 + Math.cos(angle) * 150;
-    const y = 150 + Math.sin(angle) * 70;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+    const x = 500 + Math.cos(angle) * 280;
+    const y = 280 + Math.sin(angle) * 120;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000">
       <g fill="#ffffff" opacity="0.9">
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>
-        <circle cx="${(x + 40).toFixed(1)}" cy="${(y + 28).toFixed(1)}" r="4"/>
-        <circle cx="${(400 - i * 8).toFixed(1)}" cy="${(90 + i * 10).toFixed(1)}" r="3"/>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/>
+        <circle cx="${(x + 56).toFixed(1)}" cy="${(y + 40).toFixed(1)}" r="6"/>
+        <circle cx="${(780 - i * 12).toFixed(1)}" cy="${(140 + i * 16).toFixed(1)}" r="5"/>
       </g>
     </svg>`;
     await writePng(path.join(framesDir, `frame_${String(i + 1).padStart(2, "0")}.png`), svg);
@@ -100,6 +58,24 @@ async function makeSparkleGif(dest) {
     "0",
     dest,
   ]);
+}
+
+function copyBundled(name, dest) {
+  const src = path.join(BUNDLED_DEMO_DIR, name);
+  if (!fs.existsSync(src)) {
+    throw new Error(`Missing bundled demo asset: ${name}`);
+  }
+  fs.copyFileSync(src, dest);
+}
+
+function readMarker() {
+  const marker = path.join(DEMO_DIR, "ready.json");
+  if (!fs.existsSync(marker)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(marker, "utf8"));
+  } catch {
+    return null;
+  }
 }
 
 async function storeAsset(srcPath, originalName) {
@@ -126,95 +102,98 @@ async function storeAsset(srcPath, originalName) {
 
 export async function ensureDemoPack() {
   fs.mkdirSync(DEMO_DIR, { recursive: true });
-  const marker = path.join(DEMO_DIR, "ready.json");
+  const markerPath = path.join(DEMO_DIR, "ready.json");
   const files = {
-    bgNight: path.join(DEMO_DIR, "night.png"),
-    bgDawn: path.join(DEMO_DIR, "dawn.png"),
-    bgMint: path.join(DEMO_DIR, "mint.png"),
-    bodyInk: path.join(DEMO_DIR, "ink_owl.png"),
-    bodyGold: path.join(DEMO_DIR, "gold_owl.png"),
-    eyesClassic: path.join(DEMO_DIR, "classic_eyes.png"),
-    eyesHappy: path.join(DEMO_DIR, "happy_eyes.png"),
-    eyesGlow: path.join(DEMO_DIR, "glow_eyes.png"),
-    scarf: path.join(DEMO_DIR, "scarf.png"),
+    characterGif: path.join(DEMO_DIR, "sample_character.gif"),
+    characterPng: path.join(DEMO_DIR, "sample_character.png"),
+    halo: path.join(DEMO_DIR, "halo.png"),
     spark: path.join(DEMO_DIR, "spark.png"),
     gif: path.join(DEMO_DIR, "orbit_sparkles.gif"),
     wav: path.join(DEMO_DIR, "soft_chime.wav"),
-    one: path.join(DEMO_DIR, "founder_owl.png"),
+    one: path.join(DEMO_DIR, "sample_special.png"),
   };
 
-  if (!fs.existsSync(marker)) {
-    await writePng(files.bgNight, bgSvg("#10182b", "#1d3b4f"));
-    await writePng(files.bgDawn, bgSvg("#3b2148", "#e08a4f"));
-    await writePng(files.bgMint, bgSvg("#0f2f2c", "#3ecfad"));
-    await writePng(files.bodyInk, bodySvg("#2a3144", "#7cf0c8"));
-    await writePng(files.bodyGold, bodySvg("#8a5a22", "#f0b45a"));
-    await writePng(files.eyesClassic, eyesSvg("classic"));
-    await writePng(files.eyesHappy, eyesSvg("happy"));
-    await writePng(files.eyesGlow, eyesSvg("glow"));
-    await writePng(files.scarf, accessorySvg("scarf"));
-    await writePng(files.spark, accessorySvg("spark"));
-    await writePng(
-      files.one,
-      `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-        <rect width="512" height="512" fill="#120c1c"/>
-        <circle cx="256" cy="256" r="150" fill="#f0b45a"/>
-        <text x="256" y="250" text-anchor="middle" font-size="42" font-family="Segoe UI, sans-serif" fill="#1b1f2a">1 of 1</text>
-        <text x="256" y="292" text-anchor="middle" font-size="22" font-family="Segoe UI, sans-serif" fill="#1b1f2a">Founder Owl</text>
-      </svg>`
-    );
+  const marker = readMarker();
+  if (!marker || marker.version !== DEMO_VERSION) {
+    copyBundled("sample-character.gif", files.characterGif);
+    copyBundled("sample-character.png", files.characterPng);
+    fs.copyFileSync(files.characterPng, files.one);
+    await writePng(files.halo, overlaySvg("halo"));
+    await writePng(files.spark, overlaySvg("spark"));
     await makeSparkleGif(files.gif);
     writeToneWav(files.wav, { durationSec: 0.8, freq: 659.25 });
-    fs.writeFileSync(marker, JSON.stringify({ createdAt: new Date().toISOString() }, null, 2));
+    fs.writeFileSync(
+      markerPath,
+      JSON.stringify({ version: DEMO_VERSION, createdAt: new Date().toISOString() }, null, 2)
+    );
   }
 
-  const bgNight = await storeAsset(files.bgNight, "night.png");
-  const bgDawn = await storeAsset(files.bgDawn, "dawn.png");
-  const bgMint = await storeAsset(files.bgMint, "mint.png");
-  const bodyInk = await storeAsset(files.bodyInk, "ink_owl.png");
-  const bodyGold = await storeAsset(files.bodyGold, "gold_owl.png");
-  const eyesClassic = await storeAsset(files.eyesClassic, "classic_eyes.png");
-  const eyesHappy = await storeAsset(files.eyesHappy, "happy_eyes.png");
-  const eyesGlow = await storeAsset(files.eyesGlow, "glow_eyes.png");
-  const scarf = await storeAsset(files.scarf, "scarf.png");
+  const characterGif = await storeAsset(files.characterGif, "sample_character.gif");
+  const halo = await storeAsset(files.halo, "halo.png");
   const spark = await storeAsset(files.spark, "spark.png");
   const gif = await storeAsset(files.gif, "orbit_sparkles.gif");
   const wav = await storeAsset(files.wav, "soft_chime.wav");
-  const one = await storeAsset(files.one, "founder_owl.png");
+  const one = await storeAsset(files.one, "sample_special.png");
 
-  bgNight.weight = 40;
-  bgDawn.weight = 35;
-  bgMint.weight = 25;
-  bodyInk.weight = 70;
-  bodyGold.weight = 30;
-  eyesClassic.weight = 50;
-  eyesHappy.weight = 30;
-  eyesGlow.weight = 20;
-  scarf.weight = 45;
+  characterGif.weight = 100;
+  halo.weight = 45;
   spark.weight = 25;
   gif.weight = 60;
   wav.weight = 80;
 
   const layers = [
-    { id: "layer_bg", name: "Background", kind: "visual", visible: true, allowNone: false, noneWeight: 0, traits: [bgNight, bgDawn, bgMint] },
-    { id: "layer_body", name: "Body", kind: "visual", visible: true, allowNone: false, noneWeight: 0, traits: [bodyInk, bodyGold] },
-    { id: "layer_eyes", name: "Eyes", kind: "visual", visible: true, allowNone: false, noneWeight: 0, traits: [eyesClassic, eyesHappy, eyesGlow] },
-    { id: "layer_acc", name: "Accessory", kind: "visual", visible: true, allowNone: true, noneWeight: 30, traits: [scarf, spark] },
-    { id: "layer_fx", name: "Sparkles", kind: "visual", visible: true, allowNone: true, noneWeight: 40, traits: [gif] },
-    { id: "layer_sfx", name: "Soundtrack", kind: "audio", visible: true, allowNone: true, noneWeight: 20, volume: 0.9, fadeIn: 0.05, fadeOut: 0.1, traits: [wav] },
+    {
+      id: "layer_character",
+      name: "Character",
+      kind: "visual",
+      visible: true,
+      allowNone: false,
+      noneWeight: 0,
+      traits: [characterGif],
+    },
+    {
+      id: "layer_overlay",
+      name: "Overlay",
+      kind: "visual",
+      visible: true,
+      allowNone: true,
+      noneWeight: 30,
+      traits: [halo, spark],
+    },
+    {
+      id: "layer_fx",
+      name: "Sparkles",
+      kind: "visual",
+      visible: true,
+      allowNone: true,
+      noneWeight: 40,
+      traits: [gif],
+    },
+    {
+      id: "layer_sfx",
+      name: "Soundtrack",
+      kind: "audio",
+      visible: true,
+      allowNone: true,
+      noneWeight: 20,
+      volume: 0.9,
+      fadeIn: 0.05,
+      fadeOut: 0.1,
+      traits: [wav],
+    },
   ];
 
   return {
-    name: "LayerForge Demo Owls",
+    name: "LayerForge Demo",
     layers,
     rules: [
-      { id: "rule_glow_gold", type: "require", traitA: eyesGlow.id, traitB: bodyGold.id },
-      { id: "rule_spark_scarf", type: "exclude", traitA: spark.id, traitB: scarf.id },
+      { id: "rule_halo_sparkles", type: "require", traitA: halo.id, traitB: gif.id },
+      { id: "rule_spark_halo", type: "exclude", traitA: spark.id, traitB: halo.id },
     ],
     oneOfOnes: [
       {
-        id: "one_founder",
-        name: "Founder Owl",
+        id: "one_sample",
+        name: "Sample Special",
         path: one.path,
         url: one.url,
         thumb: one.thumb,
@@ -227,21 +206,21 @@ export async function ensureDemoPack() {
 
 export function defaultDemoSettings() {
   return {
-    collectionName: "LayerForge Demo Owls",
-    itemNamePattern: "Demo Owl #{id}",
+    collectionName: "LayerForge Demo",
+    itemNamePattern: "Demo #{id}",
     description: "A tiny built-in LayerForge collection for testing multi-format generative exports.",
     collectionFamily: "LayerForge Demo",
-    symbol: "LFOWL",
+    symbol: "LFDEMO",
     supply: 8,
     startIndex: 1,
-    seed: "demo-owls",
+    seed: "demo-sample",
     guaranteeUnique: true,
     format: "gif",
-    width: 512,
-    height: 512,
-    fps: 8,
+    width: 1000,
+    height: 1000,
+    fps: 12,
     durationMode: "seconds",
-    duration: 1,
+    duration: 2,
     jpgQuality: 90,
     gifDither: "bayer",
     movCodec: "h264",

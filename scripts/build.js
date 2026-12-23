@@ -38,6 +38,8 @@ const required = [
   "public/js/app.js",
   "start.bat",
   "start.sh",
+  "demo/sample-character.gif",
+  "demo/sample-character.png",
 ];
 for (const rel of required) {
   if (!fs.existsSync(path.join(root, rel))) throw new Error(`Missing ${rel}`);
