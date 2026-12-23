@@ -10,6 +10,13 @@ const URI_KEYS = new Set([
   "file",
   "uri",
   "external_url",
+  "src",
+  "url",
+  "media_url",
+  "artifactUri",
+  "displayUri",
+  "thumbnailUri",
+  "externalUri",
 ]);
 
 export function normalizeBaseUri(uri) {
@@ -38,6 +45,9 @@ export function rewriteMetadataObject(obj, oldBase, newBase) {
     for (const [key, value] of Object.entries(obj)) {
       if (URI_KEYS.has(key) && typeof value === "string") {
         next[key] = rewriteUri(value, oldBase, newBase);
+      } else if (URI_KEYS.has(key) && Array.isArray(value) && value.every((part) => typeof part === "string")) {
+        const rewritten = rewriteUri(value.join(""), oldBase, newBase);
+        next[key] = rewritten.length > 64 ? chunkUri(rewritten) : rewritten;
       } else {
         next[key] = rewriteMetadataObject(value, oldBase, newBase);
       }
@@ -45,6 +55,12 @@ export function rewriteMetadataObject(obj, oldBase, newBase) {
     return next;
   }
   return obj;
+}
+
+function chunkUri(uri) {
+  const parts = [];
+  for (let i = 0; i < uri.length; i += 64) parts.push(uri.slice(i, i + 64));
+  return parts;
 }
 
 export function updateMetadataBaseUri(metadataDir, oldBase, newBase) {

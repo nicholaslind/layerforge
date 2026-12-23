@@ -188,6 +188,8 @@ app.post("/api/preview", async (req, res) => {
       collectionName: settings.collectionName,
       collectionFamily: settings.collectionFamily,
       symbol: settings.symbol,
+      creator: settings.creator,
+      policyId: settings.policyId,
       imageUri,
       animationUri,
       audioUri,

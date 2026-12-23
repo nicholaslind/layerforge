@@ -1,8 +1,10 @@
 # LayerForge
 
-LayerForge is a local, all-in-one generative NFT collection studio. Build layered traits, preview combinations live, and export huge multi-format collections (PNG, JPG, animated GIF, MP4, MOV) with XRPL XLS-24d, OpenSea, or Metaplex metadata — without installing FFmpeg, Python, or any other system tools.
+LayerForge is a local, all-in-one generative NFT collection studio. Build layered traits, preview combinations live, and export huge multi-format collections (PNG, JPG, animated GIF, MP4, MOV) with XRPL XLS-24d, OpenSea, Metaplex, and other chain metadata — without installing FFmpeg, Python, or any other system tools.
 
 Everything runs on your computer. The studio writes files directly to a folder you choose. It is not a hosted web app.
+
+New to LayerForge? Read the [beginner user guide](GUIDE.md).
 
 ## Run on Windows 10/11
 
@@ -36,7 +38,7 @@ npm start
 
 ## Five-second test drive
 
-Click **Load Built-in Demo Pack**. LayerForge generates a tiny owl collection with static PNG layers, an animated GIF overlay, and a WAV soundtrack. Roll a preview, then generate a small collection into the output folder.
+Click **Load Built-in Demo Pack**. LayerForge generates a tiny owl collection with static PNG layers, an animated GIF overlay, and a WAV soundtrack. Roll a preview, then generate a small collection into the output folder. The [user guide](GUIDE.md) walks through every screen, button, and metadata option.
 
 ## What you can do
 
@@ -44,9 +46,10 @@ Click **Load Built-in Demo Pack**. LayerForge generates a tiny owl collection wi
 - Upload visual traits (`.png`, `.jpg`, `.webp`, `.gif`, `.mov`, `.mp4`) and audio traits (`.mp3`, `.wav`)
 - Type locked rarity percentages for each trait, with a live layer total, optional empty-layer chance, exclusion rules, dependency rules, and 1-of-1 specials
 - Roll a random preview or pick traits by hand, with DNA hash, rarity score, and live metadata
+- Clear the live preview back to its empty baseline without changing layers or settings
 - Export PNG, JPG, GIF (FFmpeg two-pass `palettegen` / `paletteuse`), MP4, or MOV
 - Mux audio into MP4/MOV, or write paired audio files beside silent formats
-- Write metadata to `metadata/` as XLS-24d (default), OpenSea, or Metaplex
+- Write metadata to `metadata/` as XLS-24d (default), OpenSea / ERC-721, Metaplex, Hedera HIP-412, Cardano CIP-25, Tezos TZIP-21, Algorand ARC-3 / ARC-69, ERC-1155, or Stellar SEP-39
 - Update every metadata base URI after an IPFS upload without re-rendering
 - Save and load `project.layerforge.json`
 - Generate with a live progress bar, items/sec, ETA, pause, and cancel

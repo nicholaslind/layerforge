@@ -11,6 +11,7 @@ import {
   joinUri,
   visualExtension,
   isAnimatedFormat,
+  metadataFileName,
 } from "./metadata.js";
 import { buildRarityReport, rarityReportCsv, layerPercentValidationMessage } from "./rarity.js";
 import { combinationStats } from "./dna.js";
@@ -145,6 +146,8 @@ export async function runGeneration(project, job, listeners) {
         collectionName: settings.collectionName,
         collectionFamily: settings.collectionFamily,
         symbol: settings.symbol,
+        creator: settings.creator,
+        policyId: settings.policyId,
         imageUri: settings.exportThumbnails && media.animationName
           ? joinUri(settings.baseUri, `thumbnails/${item.id}.png`)
           : joinUri(settings.baseUri, `media/${media.mediaName}`),
@@ -153,7 +156,10 @@ export async function runGeneration(project, job, listeners) {
         attributes: item.attributes,
       });
 
-      fs.writeFileSync(path.join(outputDir, "metadata", `${item.id}.json`), `${JSON.stringify(metadata, null, 2)}\n`);
+      fs.writeFileSync(
+        path.join(outputDir, "metadata", metadataFileName(settings.metadataStandard || "xls24d", item.id)),
+        `${JSON.stringify(metadata, null, 2)}\n`
+      );
 
       const previewSource = media.usedThumb
         ? path.join(outputDir, "thumbnails", `${item.id}.png`)
@@ -206,6 +212,8 @@ export async function runGeneration(project, job, listeners) {
       imageUri: joinUri(settings.baseUri, `media/${plan.items[0].id}.${visualExtension(settings.format)}`),
       supply: plan.items.length,
       symbol: settings.symbol,
+      creator: settings.creator,
+      policyId: settings.policyId,
     });
     fs.writeFileSync(path.join(outputDir, "metadata", "_collection.json"), `${JSON.stringify(collection, null, 2)}\n`);
 

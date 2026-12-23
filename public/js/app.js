@@ -234,6 +234,8 @@ function readSettingsFromForm() {
   s.concurrency = Number($("set-concurrency").value) || 2;
   s.outputDir = $("set-output").value;
   s.metadataStandard = $("set-standard").value;
+  s.creator = $("set-creator").value;
+  s.policyId = $("set-policy").value;
   s.baseUri = $("set-baseuri").value;
   state.project.name = s.collectionName;
 }
@@ -270,6 +272,8 @@ function writeSettingsToForm() {
   $("set-concurrency").value = s.concurrency ?? 2;
   $("set-output").value = s.outputDir || "";
   $("set-standard").value = s.metadataStandard || "xls24d";
+  $("set-creator").value = s.creator || "";
+  $("set-policy").value = s.policyId || "00000000000000000000000000000000000000000000000000000000";
   $("set-baseuri").value = s.baseUri || "";
   $("ipfs-old").value = s.baseUri || "";
   const key = `${s.width}x${s.height}`;
@@ -279,8 +283,21 @@ function writeSettingsToForm() {
 }
 
 function updateStandardLabel() {
-  const map = { xls24d: "XRPL XLS-24d", opensea: "OpenSea / ERC-721", metaplex: "Solana / Metaplex" };
+  const map = {
+    xls24d: "XRPL XLS-24d",
+    opensea: "OpenSea / ERC-721",
+    metaplex: "Solana / Metaplex",
+    hip412: "Hedera HIP-412",
+    cip25: "Cardano CIP-25",
+    tzip21: "Tezos TZIP-21",
+    arc3: "Algorand ARC-3",
+    arc69: "Algorand ARC-69",
+    erc1155: "ERC-1155",
+    sep39: "Stellar SEP-39",
+  };
   $("meta-standard-label").textContent = map[state.project.settings.metadataStandard] || "Metadata";
+  const policyRow = $("policy-id-row");
+  if (policyRow) policyRow.classList.toggle("hidden", state.project.settings.metadataStandard !== "cip25");
 }
 
 function hasAudioLayers() {
@@ -762,7 +779,7 @@ function bindSettings() {
     "set-collection", "set-pattern", "set-description", "set-supply", "set-start", "set-seed",
     "set-unique", "set-symbol", "set-family", "set-format", "set-jpg", "set-mov", "set-dither",
     "set-width", "set-height", "set-fps", "set-duration-mode", "set-duration", "set-thumbs",
-    "set-paired-audio", "set-concurrency", "set-output", "set-standard", "set-baseuri",
+    "set-paired-audio", "set-concurrency", "set-output", "set-standard", "set-creator", "set-policy", "set-baseuri",
   ];
   ids.forEach((id) => {
     $(id).addEventListener("change", async () => {
@@ -771,7 +788,7 @@ function bindSettings() {
       updateStandardLabel();
       updateAudioGuidance();
       refreshComboWarning();
-      if (["set-standard", "set-baseuri", "set-format", "set-thumbs"].includes(id) && Object.keys(state.selection).length) {
+      if (["set-standard", "set-creator", "set-policy", "set-baseuri", "set-format", "set-thumbs"].includes(id) && Object.keys(state.selection).length) {
         renderPreview();
       }
     });
