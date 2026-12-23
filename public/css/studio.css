@@ -237,7 +237,7 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color:
 .preview-empty.hidden { display: none; }
 .stage-toolbar {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: auto auto auto auto;
   justify-content: start;
   align-items: center;
   gap: 8px;

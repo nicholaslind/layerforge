@@ -8,6 +8,7 @@ const state = {
   machine: null,
   pendingLayerId: null,
   collapsedLayerIds: new Set(),
+  previewEpoch: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -629,14 +630,16 @@ async function uploadFiles(layer, fileList) {
   renderAll();
 }
 
-async function renderPreview() {
+async function renderPreview(expectedEpoch = state.previewEpoch) {
   if (!(state.project.layers || []).some((l) => (l.traits || []).length)) return;
+  if (expectedEpoch !== state.previewEpoch) return;
   toast("Rendering preview…");
   const rolled = await api("/api/preview", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ project: state.project, selection: state.selection }),
   });
+  if (expectedEpoch !== state.previewEpoch) return;
   state.preview = rolled;
   const img = $("preview-image");
   img.src = `${rolled.imageUrl}?t=${Date.now()}`;
@@ -657,15 +660,34 @@ async function renderPreview() {
 }
 
 async function rollPreview() {
+  const epoch = state.previewEpoch;
   const rolled = await api("/api/roll", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ project: state.project }),
   });
+  if (epoch !== state.previewEpoch) return;
   state.selection = rolled.selection;
   renderPicker();
-  await renderPreview();
+  await renderPreview(epoch);
+  if (epoch !== state.previewEpoch) return;
   $("dna-hash").textContent = (rolled.dnaHash || "").slice(0, 16);
+}
+
+function clearPreview() {
+  state.previewEpoch += 1;
+  state.preview = null;
+  const img = $("preview-image");
+  img.classList.remove("show");
+  img.removeAttribute("src");
+  $("preview-empty").classList.remove("hidden");
+  $("dna-hash").textContent = "—";
+  $("rarity-score").textContent = "—";
+  $("metadata-preview").textContent = "{}";
+  const audio = $("preview-audio");
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
 }
 
 function addLayer(kind) {
@@ -855,6 +877,7 @@ async function init() {
     renderAll();
   });
   $("btn-roll").addEventListener("click", rollPreview);
+  $("btn-clear-preview").addEventListener("click", clearPreview);
   $("btn-play").addEventListener("click", () => {
     state.playing = !state.playing;
     const audio = $("preview-audio");
